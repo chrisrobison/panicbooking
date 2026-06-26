@@ -6,6 +6,11 @@ function authBody(): array {
 }
 
 function handleAuthLogin(PDO $pdo): void {
+    // Rate limit: 10 attempts per 5 minutes per IP
+    if (!panicRateLimit($pdo, panicRateLimitKey('login'), 10, 300)) {
+        errorResponse('Too many login attempts. Please wait a few minutes and try again.', 429);
+    }
+
     $body     = authBody();
     $email    = apiNormalizeEmail($body['email'] ?? '');
     $password = $body['password'] ?? '';
@@ -42,6 +47,10 @@ function handleAuthLogin(PDO $pdo): void {
 
 function handleAuthSignup(PDO $pdo): void {
     apiRequireCsrf();
+    // Rate limit: 5 signups per hour per IP
+    if (!panicRateLimit($pdo, panicRateLimitKey('signup'), 5, 3600)) {
+        errorResponse('Too many signup attempts from this IP. Please try again later.', 429);
+    }
     $body     = authBody();
     $email    = apiNormalizeEmail($body['email'] ?? '');
     $password = $body['password'] ?? '';
@@ -139,6 +148,10 @@ function handleAuthMe(): void {
 
 function handleAuthPasswordResetRequest(PDO $pdo): void {
     apiRequireCsrf();
+    // Rate limit: 5 reset requests per hour per IP
+    if (!panicRateLimit($pdo, panicRateLimitKey('password_reset'), 5, 3600)) {
+        errorResponse('Too many reset requests from this IP. Please try again later.', 429);
+    }
     $body = authBody();
     $email = apiNormalizeEmail($body['email'] ?? '');
 
@@ -201,16 +214,37 @@ function handleAuthPasswordResetRequest(PDO $pdo): void {
         substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
     ]);
 
-    $resetUrl = panicPublicBaseUrl() . '/app/password-reset.php?token=' . urlencode($token);
+    $resetUrl  = panicPublicBaseUrl() . '/app/password-reset.php?token=' . urlencode($token);
     $debugMode = panicEnvBool('PB_PASSWORD_RESET_DEBUG', false);
+    $ttlMinutes = max(5, (int)(panicEnv('PB_PASSWORD_RESET_TTL_MINUTES', '30') ?? '30'));
+
     $logContext = [
         'user_id' => $userId,
-        'email' => (string)$user['email'],
+        'email'   => (string)$user['email'],
     ];
     if ($debugMode) {
         $logContext['reset_url'] = $resetUrl;
     }
     panicLog('password_reset_requested', $logContext);
+
+    // Send password reset email
+    $emailTo      = (string)$user['email'];
+    $siteUrl      = panicPublicBaseUrl();
+    $siteName     = (string)(panicEnv('PB_SITE_NAME', 'Panic Booking') ?? 'Panic Booking');
+
+    ob_start();
+    require __DIR__ . '/../../templates/email/password-reset.php';
+    $htmlBody = ob_get_clean();
+
+    $sent = panicSendMail(
+        $emailTo,
+        'Reset your ' . $siteName . ' password',
+        (string)$htmlBody
+    );
+
+    if (!$sent) {
+        panicLog('password_reset_email_failed', ['user_id' => $userId, 'email' => $emailTo], 'error');
+    }
 
     if ($debugMode) {
         $response['debug_reset_url'] = $resetUrl;

@@ -1,0 +1,16 @@
+{"ts":"2026-04-16T01:27:59+00:00","level":"info","req":"7a29db0a9092","event":"session_destroyed","context":{"reason":"logout"}}
+{"ts":"2026-04-24T00:23:08+00:00","level":"info","req":"a21b02c4272e","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-04-25T18:10:59+00:00","level":"info","req":"452248b8d1ea","event":"session_destroyed","context":{"reason":"logout"}}
+{"ts":"2026-04-25T21:10:43+00:00","level":"info","req":"7ba187a85116","event":"session_destroyed","context":{"reason":"logout"}}
+{"ts":"2026-05-02T23:31:13+00:00","level":"info","req":"5b3dc2277ffe","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-05-02T23:46:16+00:00","level":"info","req":"d13c33690e87","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-05-05T05:29:48+00:00","level":"info","req":"041dbf8be874","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-05-05T05:31:13+00:00","level":"info","req":"367871438e2d","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-05-05T05:31:50+00:00","level":"info","req":"4811ec7cd40a","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-05-05T05:31:57+00:00","level":"info","req":"5618324bc9ad","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-05-30T06:21:16+00:00","level":"info","req":"b2c4bc6a64ea","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-05-30T06:22:25+00:00","level":"info","req":"d8ee816a2a87","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-05-30T06:25:48+00:00","level":"info","req":"c643c3ce6358","event":"password_reset_requested","context":{"user_id":1412,"email":"kathotrod@gmail.com"}}
+{"ts":"2026-06-06T15:20:26+00:00","level":"info","req":"8bc37aa5b04c","event":"password_reset_requested","context":{"user_id":1429,"email":"metalrob2666@gmail.com"}}
+{"ts":"2026-06-06T15:21:28+00:00","level":"info","req":"16d84dd1c87f","event":"password_reset_requested","context":{"user_id":1429,"email":"metalrob2666@gmail.com"}}
+{"ts":"2026-06-06T16:10:34+00:00","level":"info","req":"fadfc2cb261e","event":"password_reset_confirmed","context":{"user_id":1429}}

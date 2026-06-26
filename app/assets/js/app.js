@@ -54,6 +54,35 @@ function showToast(message, type = 'info') {
     }, 3500);
 }
 
+// --- Notification Bell ---
+(function() {
+    const bell  = document.getElementById('notifBell');
+    const count = document.getElementById('notifCount');
+    if (!bell || !count || !APP_IS_LOGGED_IN) return;
+
+    function refreshCount() {
+        fetch('/api/notifications?unread=1&limit=1', { credentials: 'same-origin' })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (!data) return;
+                const n = data.unread_count || 0;
+                if (n > 0) {
+                    count.textContent = n > 99 ? '99+' : String(n);
+                    count.style.display = '';
+                    bell.setAttribute('aria-label', `Notifications (${n} unread)`);
+                } else {
+                    count.style.display = 'none';
+                    bell.setAttribute('aria-label', 'Notifications');
+                }
+            })
+            .catch(() => {});
+    }
+
+    refreshCount();
+    // Re-check every 90 seconds while tab is active
+    setInterval(refreshCount, 90000);
+})();
+
 // --- Mobile Nav Toggle ---
 (function() {
     const hamburger = document.getElementById('hamburger');

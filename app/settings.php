@@ -14,9 +14,7 @@ $accountEmail = (string)($user['account_email'] ?? $user['email'] ?? '');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Settings — Panic Booking</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="stylesheet" href="/app/assets/css/style.css">
 </head>
 <body>
@@ -68,9 +66,15 @@ $accountEmail = (string)($user['account_email'] ?? $user['email'] ?? '');
                 </form>
             </div>
 
+            <div class="card-form settings-card" id="your-data">
+                <h2 class="form-section-title">Your data &amp; privacy</h2>
+                <p class="settings-current">Download a copy of all the personal data Panic Booking holds about your account — your profile, ticket orders, booking inquiries, and claims — as a JSON file. See our <a href="/privacy.html">Privacy &amp; Cookie Policy</a>.</p>
+                <a class="btn btn-secondary" href="/api/users/me/export" download>Download my data</a>
+            </div>
+
             <div class="card-form settings-card settings-card-danger">
                 <h2 class="form-section-title danger-title">Danger Zone</h2>
-                <p class="settings-warning">Deleting your account is permanent and cannot be undone. All your data will be removed.</p>
+                <p class="settings-warning">Deleting your account is permanent and cannot be undone. Your personal data will be erased; ticket and payment records required for tax are kept but stripped of your name and email.</p>
                 <button class="btn btn-danger" id="deleteAccountBtn">Delete My Account</button>
             </div>
         </div>

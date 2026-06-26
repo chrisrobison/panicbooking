@@ -94,14 +94,15 @@
   if (form) {
     const submitBtn = form.querySelector('button[type="submit"]');
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
 
       // Basic client-side validation
       const required = form.querySelectorAll('[required]');
       let valid = true;
       required.forEach(field => {
-        if (!field.value.trim()) {
+        const empty = field.type === 'checkbox' ? !field.checked : !field.value.trim();
+        if (empty) {
           valid = false;
           field.style.borderColor = 'var(--clr-red)';
           field.addEventListener('input', () => {
@@ -109,27 +110,57 @@
           }, { once: true });
         }
       });
-
       if (!valid) return;
 
-      // Simulate submission feedback
       const originalText = submitBtn.textContent;
       submitBtn.textContent = 'Sending…';
       submitBtn.disabled = true;
 
-      setTimeout(() => {
-        submitBtn.textContent = '✓ Message Sent!';
-        submitBtn.style.background = '#1a7a3a';
-        submitBtn.style.borderColor = '#1a7a3a';
-        form.reset();
+      try {
+        const payload = {
+          name:         (form.querySelector('#name')?.value || '').trim(),
+          email:        (form.querySelector('#email')?.value || '').trim(),
+          phone:        (form.querySelector('#phone')?.value || '').trim(),
+          inquiry_type: (form.querySelector('#inquiry-type')?.value || '').trim(),
+          date:         (form.querySelector('#date')?.value || '').trim(),
+          message:      (form.querySelector('#message')?.value || '').trim(),
+          consent:      !!form.querySelector('#contact-consent')?.checked,
+        };
 
-        setTimeout(() => {
-          submitBtn.textContent = originalText;
-          submitBtn.disabled = false;
-          submitBtn.style.background = '';
-          submitBtn.style.borderColor = '';
-        }, 3500);
-      }, 900);
+        const resp = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await resp.json();
+
+        if (resp.ok) {
+          submitBtn.textContent = '✓ Message Sent!';
+          submitBtn.style.background = '#1a7a3a';
+          submitBtn.style.borderColor = '#1a7a3a';
+          form.reset();
+          setTimeout(() => {
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+            submitBtn.style.background = '';
+            submitBtn.style.borderColor = '';
+          }, 4000);
+        } else {
+          submitBtn.textContent = 'Send Failed — Try Again';
+          submitBtn.style.background = '#c0392b';
+          alert(data.error || 'Something went wrong. Please email us directly.');
+          setTimeout(() => {
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+            submitBtn.style.background = '';
+          }, 3000);
+        }
+      } catch (err) {
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
+        alert('Network error. Please email us directly.');
+      }
     });
   }
 

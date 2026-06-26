@@ -12,44 +12,64 @@ if ($user) {
     $isBand = $userType === 'band';
     $isVenue = $userType === 'venue';
     $isRecordingLabel = $userType === 'recording_label';
+    $isPromoter = $userType === 'promoter';
+    $isAgent = $userType === 'agent';
 
     $roleContexts = is_array($user['role_contexts'] ?? null) ? $user['role_contexts'] : [];
     $roleBadgesRaw = is_array($user['role_badges'] ?? null) ? $user['role_badges'] : [];
     $activeRoleKey = (string)($user['active_role_key'] ?? '');
 
-    // In phase 1, admin users follow venue-primary flows for shared pages.
+    // Primary nav group drives active-state highlighting for shared pages.
     if ($isBand && !$isAdminUser) {
         $primaryGroupId = 'bands';
     } elseif ($isRecordingLabel && !$isAdminUser) {
         $primaryGroupId = 'labels';
+    } elseif ($isPromoter && !$isAdminUser) {
+        $primaryGroupId = 'promoters';
+    } elseif ($isAgent && !$isAdminUser) {
+        $primaryGroupId = 'agents';
     } else {
         $primaryGroupId = 'venues';
     }
 
     $sharedPagePrimaryGroup = [
         'opportunities' => $primaryGroupId,
-        'bookings' => $primaryGroupId,
+        'bookings'      => $primaryGroupId,
     ];
 
     if ($isBand && !$isAdminUser) {
         $quickStart = [
-            'icon' => '🎯',
-            'label' => 'Find a Gig',
-            'href' => '/app/opportunities.php',
+            'icon'      => '🎯',
+            'label'     => 'Find a Gig',
+            'href'      => '/app/opportunities.php',
             'activeKey' => 'opportunities',
         ];
     } elseif ($isRecordingLabel && !$isAdminUser) {
         $quickStart = [
-            'icon' => '🧭',
-            'label' => 'Scout Bands',
-            'href' => '/app/bands.php',
+            'icon'      => '🧭',
+            'label'     => 'Scout Bands',
+            'href'      => '/app/bands.php',
             'activeKey' => 'bands',
+        ];
+    } elseif ($isPromoter && !$isAdminUser) {
+        $quickStart = [
+            'icon'      => '🏟️',
+            'label'     => 'My Venues',
+            'href'      => '/app/promoter-venues.php',
+            'activeKey' => 'promoter-venues',
+        ];
+    } elseif ($isAgent && !$isAdminUser) {
+        $quickStart = [
+            'icon'      => '🎤',
+            'label'     => 'My Roster',
+            'href'      => '/app/agent-roster.php',
+            'activeKey' => 'agent-roster',
         ];
     } else {
         $quickStart = [
-            'icon' => '📌',
-            'label' => 'Post Open Date',
-            'href' => '/app/opportunities.php#post-open-date',
+            'icon'      => '📌',
+            'label'     => 'Post Open Date',
+            'href'      => '/app/opportunities.php#post-open-date',
             'activeKey' => 'opportunities',
         ];
     }
@@ -166,60 +186,96 @@ if ($user) {
                     'hint' => 'Venue workflow',
                 ],
                 [
-                    'id' => 'venues-dark-nights',
-                    'group' => 'venues',
-                    'icon' => '🌑',
-                    'label' => 'My Dark Nights',
-                    'href' => '/app/venue-dark-nights.php',
+                    'id'        => 'venues-dark-nights',
+                    'group'     => 'venues',
+                    'icon'      => '🌑',
+                    'label'     => 'My Dark Nights',
+                    'href'      => '/app/venue-dark-nights.php',
                     'activeKey' => 'venue-dark-nights',
-                    'enabled' => $isVenue || $isAdminUser,
-                    'hint' => 'Venue workflow',
+                    'enabled'   => $isVenue || $isAdminUser,
+                    'hint'      => 'Venue workflow',
+                ],
+                [
+                    'id'        => 'venues-promoters',
+                    'group'     => 'venues',
+                    'icon'      => '📣',
+                    'label'     => 'Promoter Access',
+                    'href'      => '/app/venue-promoters.php',
+                    'activeKey' => 'venue-promoters',
+                    'enabled'   => $isVenue || $isAdminUser,
+                    'hint'      => 'Venue workflow',
                 ],
             ],
         ],
         [
-            'id' => 'promoters',
+            'id'    => 'promoters',
             'title' => 'For Promoters',
             'items' => [
                 [
-                    'id' => 'promoters-book-venue',
-                    'group' => 'promoters',
-                    'icon' => '🏟️',
-                    'label' => 'Book a Venue',
-                    'href' => '#',
-                    'activeKey' => '',
-                    'enabled' => false,
-                    'hint' => 'Coming soon',
+                    'id'        => 'promoters-my-venues',
+                    'group'     => 'promoters',
+                    'icon'      => '🏟️',
+                    'label'     => 'My Venues',
+                    'href'      => '/app/promoter-venues.php',
+                    'activeKey' => 'promoter-venues',
+                    'enabled'   => $isPromoter || $isAdminUser,
+                    'hint'      => 'Promoter workflow',
                 ],
                 [
-                    'id' => 'promoters-bookings',
-                    'group' => 'promoters',
-                    'icon' => '🧾',
-                    'label' => 'Bookings',
-                    'href' => '#',
-                    'activeKey' => '',
-                    'enabled' => false,
-                    'hint' => 'Coming soon',
+                    'id'        => 'promoters-events',
+                    'group'     => 'promoters',
+                    'icon'      => '🎫',
+                    'label'     => 'My Events',
+                    'href'      => '/app/events.php',
+                    'activeKey' => 'events',
+                    'enabled'   => $isPromoter || $isAdminUser,
+                    'hint'      => 'Promoter workflow',
                 ],
                 [
-                    'id' => 'promoters-ticketing',
-                    'group' => 'promoters',
-                    'icon' => '🎫',
-                    'label' => 'Ticketing',
-                    'href' => '#',
-                    'activeKey' => '',
-                    'enabled' => false,
-                    'hint' => 'Coming soon',
+                    'id'        => 'promoters-request-access',
+                    'group'     => 'promoters',
+                    'icon'      => '📣',
+                    'label'     => 'Request Venue Access',
+                    'href'      => '/app/promoter-request.php',
+                    'activeKey' => 'promoter-request',
+                    'enabled'   => $isPromoter || $isAdminUser,
+                    'hint'      => 'Promoter workflow',
+                ],
+            ],
+        ],
+        [
+            'id'    => 'agents',
+            'title' => 'For Agents',
+            'items' => [
+                [
+                    'id'        => 'agents-roster',
+                    'group'     => 'agents',
+                    'icon'      => '🎤',
+                    'label'     => 'My Roster',
+                    'href'      => '/app/agent-roster.php',
+                    'activeKey' => 'agent-roster',
+                    'enabled'   => $isAgent || $isAdminUser,
+                    'hint'      => 'Agent workflow',
                 ],
                 [
-                    'id' => 'promoters-promote-show',
-                    'group' => 'promoters',
-                    'icon' => '📣',
-                    'label' => 'Promote a Show',
-                    'href' => '#',
-                    'activeKey' => '',
-                    'enabled' => false,
-                    'hint' => 'Coming soon',
+                    'id'        => 'agents-events',
+                    'group'     => 'agents',
+                    'icon'      => '🗓️',
+                    'label'     => 'My Listings',
+                    'href'      => '/app/events.php',
+                    'activeKey' => 'events',
+                    'enabled'   => $isAgent || $isAdminUser,
+                    'hint'      => 'Agent workflow',
+                ],
+                [
+                    'id'        => 'agents-find-bands',
+                    'group'     => 'agents',
+                    'icon'      => '🎸',
+                    'label'     => 'Find Bands',
+                    'href'      => '/app/bands.php',
+                    'activeKey' => 'bands',
+                    'enabled'   => true,
+                    'hint'      => 'Always available',
                 ],
             ],
         ],
@@ -258,24 +314,25 @@ if ($user) {
                     'hint' => 'Always available',
                 ],
                 [
-                    'id' => 'labels-submissions',
-                    'group' => 'labels',
-                    'icon' => '📥',
-                    'label' => 'Submission Inbox',
-                    'href' => '#',
-                    'activeKey' => '',
-                    'enabled' => false,
-                    'hint' => 'Coming soon',
+                    'id'        => 'labels-submissions',
+                    'group'     => 'labels',
+                    'icon'      => '📥',
+                    'label'     => 'Submission Inbox',
+                    'href'      => '/app/label-submissions.php',
+                    'activeKey' => 'label-submissions',
+                    'enabled'   => $isRecordingLabel || $isAdminUser,
+                    'hint'      => 'Label workflow',
                 ],
             ],
         ],
     ];
 
     $accountItems = [
-        ['key' => 'dashboard', 'icon' => '🏠', 'label' => 'Dashboard', 'href' => '/app/dashboard.php'],
-        ['key' => 'profile', 'icon' => '👤', 'label' => 'Profile', 'href' => '/app/profile.php'],
-        ['key' => 'settings', 'icon' => '⚙️', 'label' => 'Settings', 'href' => '/app/settings.php'],
-        ['key' => 'claims', 'icon' => '🧾', 'label' => 'Claims', 'href' => '/app/claims.php'],
+        ['key' => 'dashboard',      'icon' => '🏠', 'label' => 'Dashboard',      'href' => '/app/dashboard.php'],
+        ['key' => 'profile',        'icon' => '👤', 'label' => 'Profile',         'href' => '/app/profile.php'],
+        ['key' => 'notifications',  'icon' => '🔔', 'label' => 'Notifications',   'href' => '/app/notifications.php'],
+        ['key' => 'settings',       'icon' => '⚙️', 'label' => 'Settings',        'href' => '/app/settings.php'],
+        ['key' => 'claims',         'icon' => '🧾', 'label' => 'Claims',          'href' => '/app/claims.php'],
     ];
     if ($isAdminUser) {
         $accountItems[] = ['key' => 'admin', 'icon' => '🔧', 'label' => 'Admin', 'href' => '/app/admin/'];
@@ -352,6 +409,9 @@ if ($user) {
         </a>
         <div class="topbar-user">
             <?php if ($user): ?>
+                <a href="/app/notifications.php" class="notif-bell" id="notifBell" aria-label="Notifications">
+                    🔔<span class="notif-count" id="notifCount" style="display:none">0</span>
+                </a>
                 <?php foreach ($roleBadges as $badge): ?>
                     <span class="user-type-badge badge-<?= htmlspecialchars((string)$badge['key']) ?>"><?= htmlspecialchars((string)$badge['label']) ?></span>
                 <?php endforeach; ?>
@@ -525,3 +585,4 @@ if ($user) {
 <script>
 window.APP_CSRF_TOKEN = <?= json_encode(csrfToken()) ?>;
 </script>
+<script src="/assets/consent.js"></script>

@@ -13,7 +13,7 @@ $editType = null;
 $isAdminEdit = false;
 if (isAdmin() && isset($_GET['edit_id']) && is_numeric($_GET['edit_id'])) {
     $editId      = (int)$_GET['edit_id'];
-    $editType    = in_array($_GET['edit_type'] ?? '', ['band', 'venue', 'recording_label']) ? $_GET['edit_type'] : null;
+    $editType    = in_array($_GET['edit_type'] ?? '', ['band', 'venue', 'recording_label', 'promoter', 'agent']) ? $_GET['edit_type'] : null;
     $isAdminEdit = true;
 
     // If edit_type not provided via URL, look it up from the DB
@@ -56,9 +56,11 @@ $experiences   = ['Hobbyist','Semi-Pro','Professional','Touring'];
 $venueSizeTargets = ['DIY / under 100 cap', '100-300 cap clubs', '300-800 cap rooms', '800+ cap theaters'];
 $typeLabel = panicRoleLabel((string)$profileUser['type']);
 $profileDiscoveryTarget = match ((string)$profileUser['type']) {
-    'band' => 'venues and labels',
+    'band'            => 'venues and labels',
     'recording_label' => 'bands',
-    default => 'bands',
+    'agent'           => 'bands you want to represent',
+    'promoter'        => 'venues looking for show promoters',
+    default           => 'bands',
 };
 ?>
 <!DOCTYPE html>
@@ -67,9 +69,7 @@ $profileDiscoveryTarget = match ((string)$profileUser['type']) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile — Panic Booking</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="stylesheet" href="/app/assets/css/style.css">
 </head>
 <body>
@@ -437,6 +437,189 @@ $profileDiscoveryTarget = match ((string)$profileUser['type']) {
                 </div>
             </div>
 
+        <?php elseif ($profileUser['type'] === 'promoter'): ?>
+            <!-- ===== PROMOTER FORM ===== -->
+            <div class="form-section">
+                <h2 class="form-section-title">Basic Info</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="name">Your Name *</label>
+                        <input type="text" id="name" name="name"
+                               value="<?= htmlspecialchars($pd['name'] ?? '') ?>"
+                               placeholder="Your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company">Company / Org Name</label>
+                        <input type="text" id="company" name="company"
+                               value="<?= htmlspecialchars($pd['company'] ?? '') ?>"
+                               placeholder="Your promotion company">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="bio">Bio</label>
+                    <textarea id="bio" name="bio" rows="4"
+                              placeholder="Tell venues about your promotion background, past shows, and what you bring to the table..."><?= htmlspecialchars($pd['bio'] ?? '') ?></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="location">Location</label>
+                        <input type="text" id="location" name="location"
+                               value="<?= htmlspecialchars($pd['location'] ?? 'San Francisco, CA') ?>"
+                               placeholder="City, State">
+                    </div>
+                    <div class="form-group">
+                        <label for="years_active">Years Active</label>
+                        <input type="number" id="years_active" name="years_active" min="0" max="99"
+                               value="<?= (int)($pd['years_active'] ?? 0) ?>">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="form-section-title">Genres</h2>
+                <div class="checkbox-grid">
+                    <?php foreach ($genres as $g): ?>
+                    <label class="checkbox-option">
+                        <input type="checkbox" name="genres[]" value="<?= htmlspecialchars($g) ?>"
+                               <?= in_array($g, $pd['genres'] ?? [], true) ? 'checked' : '' ?>>
+                        <span class="checkbox-label"><?= htmlspecialchars($g) ?></span>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="form-section-title">Contact &amp; Links</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="contact_email">Contact Email</label>
+                        <input type="email" id="contact_email" name="contact_email"
+                               value="<?= htmlspecialchars($pd['contact_email'] ?? '') ?>"
+                               placeholder="you@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="contact_phone">Contact Phone</label>
+                        <input type="tel" id="contact_phone" name="contact_phone"
+                               value="<?= htmlspecialchars($pd['contact_phone'] ?? '') ?>"
+                               placeholder="415-555-0000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="website">Website</label>
+                        <input type="url" id="website" name="website"
+                               value="<?= htmlspecialchars($pd['website'] ?? '') ?>"
+                               placeholder="https://yoursite.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="instagram">Instagram</label>
+                        <input type="url" id="instagram" name="instagram"
+                               value="<?= htmlspecialchars($pd['instagram'] ?? '') ?>"
+                               placeholder="https://instagram.com/yourhandle">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="facebook">Facebook</label>
+                        <input type="url" id="facebook" name="facebook"
+                               value="<?= htmlspecialchars($pd['facebook'] ?? '') ?>"
+                               placeholder="https://facebook.com/yourpage">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="form-section-title">Notes</h2>
+                <div class="form-group">
+                    <textarea id="notes" name="notes" rows="3"
+                              placeholder="Anything else venues should know?"><?= htmlspecialchars($pd['notes'] ?? '') ?></textarea>
+                </div>
+            </div>
+
+        <?php elseif ($profileUser['type'] === 'agent'): ?>
+            <!-- ===== AGENT FORM ===== -->
+            <div class="form-section">
+                <h2 class="form-section-title">Basic Info</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="name">Your Name *</label>
+                        <input type="text" id="name" name="name"
+                               value="<?= htmlspecialchars($pd['name'] ?? '') ?>"
+                               placeholder="Your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="agency_name">Agency Name</label>
+                        <input type="text" id="agency_name" name="agency_name"
+                               value="<?= htmlspecialchars($pd['agency_name'] ?? '') ?>"
+                               placeholder="Your booking agency">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="bio">Bio</label>
+                    <textarea id="bio" name="bio" rows="4"
+                              placeholder="Tell bands about your agency, track record, and what you look for in artists..."><?= htmlspecialchars($pd['bio'] ?? '') ?></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="location">Location</label>
+                    <input type="text" id="location" name="location"
+                           value="<?= htmlspecialchars($pd['location'] ?? 'San Francisco, CA') ?>"
+                           placeholder="City, State">
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="form-section-title">Represented Genres</h2>
+                <div class="checkbox-grid">
+                    <?php foreach ($genres as $g): ?>
+                    <label class="checkbox-option">
+                        <input type="checkbox" name="represented_genres[]" value="<?= htmlspecialchars($g) ?>"
+                               <?= in_array($g, $pd['represented_genres'] ?? [], true) ? 'checked' : '' ?>>
+                        <span class="checkbox-label"><?= htmlspecialchars($g) ?></span>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="form-section-title">Contact &amp; Links</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="contact_email">Contact Email</label>
+                        <input type="email" id="contact_email" name="contact_email"
+                               value="<?= htmlspecialchars($pd['contact_email'] ?? '') ?>"
+                               placeholder="booking@youragency.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="contact_phone">Contact Phone</label>
+                        <input type="tel" id="contact_phone" name="contact_phone"
+                               value="<?= htmlspecialchars($pd['contact_phone'] ?? '') ?>"
+                               placeholder="415-555-0000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="website">Website</label>
+                        <input type="url" id="website" name="website"
+                               value="<?= htmlspecialchars($pd['website'] ?? '') ?>"
+                               placeholder="https://youragency.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="instagram">Instagram</label>
+                        <input type="url" id="instagram" name="instagram"
+                               value="<?= htmlspecialchars($pd['instagram'] ?? '') ?>"
+                               placeholder="https://instagram.com/youragency">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="form-section-title">Notes</h2>
+                <div class="form-group">
+                    <textarea id="notes" name="notes" rows="3"
+                              placeholder="Anything else bands should know before reaching out?"><?= htmlspecialchars($pd['notes'] ?? '') ?></textarea>
+                </div>
+            </div>
+
         <?php else: ?>
             <!-- ===== VENUE FORM ===== -->
             <div class="form-section">
@@ -649,45 +832,52 @@ $profileDiscoveryTarget = match ((string)$profileUser['type']) {
             }
 
             // Handle checkboxes that might be unchecked
-            const boolFields = USER_TYPE === 'band'
-                ? ['has_own_equipment', 'available_last_minute', 'seeking_gigs']
-                : (USER_TYPE === 'recording_label'
-                    ? ['actively_signing', 'attends_live_shows']
-                    : ['has_pa', 'has_drums', 'has_backline', 'cover_charge', 'bar_service', 'open_to_last_minute']);
+            const boolFieldMap = {
+                band: ['has_own_equipment', 'available_last_minute', 'seeking_gigs'],
+                recording_label: ['actively_signing', 'attends_live_shows'],
+                promoter: [],
+                agent: [],
+            };
+            const boolFields = boolFieldMap[USER_TYPE]
+                ?? ['has_pa', 'has_drums', 'has_backline', 'cover_charge', 'bar_service', 'open_to_last_minute'];
 
             boolFields.forEach(f => {
                 data[f] = !!formData.get(f);
             });
 
-            // Numeric fields
+            // Numeric fields and type-specific cleanup
             if (USER_TYPE === 'band') {
                 data.set_length_min = parseInt(data.set_length_min) || 0;
                 data.set_length_max = parseInt(data.set_length_max) || 0;
                 if (!data.genres) data.genres = [];
                 if (!data.members) data.members = [];
-                // Filter empty members
                 data.members = (data.members || []).filter(m => m.trim() !== '');
-                // Availability fields
                 if (!data.available_days) data.available_days = [];
             } else if (USER_TYPE === 'recording_label') {
                 if (!data.genres_focus) data.genres_focus = [];
                 if (!data.preferred_venue_sizes) data.preferred_venue_sizes = [];
                 const rosterRaw = (data.roster_highlights_text || '').split('\n');
-                data.roster_highlights = rosterRaw
-                    .map(v => v.trim())
-                    .filter(v => v.length > 0);
+                data.roster_highlights = rosterRaw.map(v => v.trim()).filter(v => v.length > 0);
                 delete data.roster_highlights_text;
+            } else if (USER_TYPE === 'promoter') {
+                if (!data.genres) data.genres = [];
+                data.years_active = parseInt(data.years_active) || 0;
+            } else if (USER_TYPE === 'agent') {
+                if (!data.represented_genres) data.represented_genres = [];
             } else {
+                // venue
                 data.capacity = parseInt(data.capacity) || 0;
                 data.booking_lead_time_days = parseInt(data.booking_lead_time_days) || 0;
                 if (!data.genres_welcomed) data.genres_welcomed = [];
             }
 
-            const endpoint = USER_TYPE === 'band'
-                ? `/api/bands/${USER_ID}`
-                : (USER_TYPE === 'recording_label'
-                    ? `/api/labels/${USER_ID}`
-                    : `/api/venues/${USER_ID}`);
+            const endpointMap = {
+                band: `/api/bands/${USER_ID}`,
+                recording_label: `/api/labels/${USER_ID}`,
+                promoter: `/api/promoters/${USER_ID}`,
+                agent: `/api/agents/${USER_ID}`,
+            };
+            const endpoint = endpointMap[USER_TYPE] ?? `/api/venues/${USER_ID}`;
 
             try {
                 const resp = await fetch(endpoint, {
