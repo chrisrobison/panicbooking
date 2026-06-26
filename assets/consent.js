@@ -68,9 +68,9 @@
       '<div class="pb-cookie-in">' +
         '<div class="pb-cookie-copy">' +
           '<strong>Cookies &amp; your privacy</strong>' +
-          '<p>We use a single cookie to keep you signed in. With your consent we’ll also remember ' +
-          'your in-app preferences on this device. No advertising or analytics trackers. ' +
-          'Read our <a href="' + POLICY_HREF + '">Privacy &amp; Cookie Policy</a>.</p>' +
+          '<p>We use a single cookie to keep you signed in, and no advertising or analytics ' +
+          'trackers. If we ever store non-essential preferences on your device, we’ll only do so ' +
+          'with your consent. Read our <a href="' + POLICY_HREF + '">Privacy &amp; Cookie Policy</a>.</p>' +
         '</div>' +
         '<div class="pb-cookie-actions">' +
           '<button type="button" class="pb-cookie-btn pb-cookie-reject" data-consent="essential">Essential only</button>' +
