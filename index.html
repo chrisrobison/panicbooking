@@ -6,9 +6,7 @@
   <title>Panic Booking — When You Need a Band, Now</title>
   <meta name="description" content="Panic Booking connects bands with venues. Specialists in last-minute bookings and emergency fill-ins. Punk, rock, and everything loud." />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=IBM+Plex+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/fonts/fonts.css" />
 </head>
 <body>
 
@@ -29,6 +27,7 @@
           <li><a href="#roster">Roster</a></li>
           <li><a href="#about">About</a></li>
           <li><a href="#join">Join</a></li>
+          <li><a href="/bandbrief/public/" target="bandbrief">Band Brief</a></li>
           <li><a href="#contact" class="nav-cta">Get Booked</a></li>
           <li><a href="/app/" class="nav-app">🌑 Dark Nights</a></li>
         </ul>
@@ -370,6 +369,32 @@
           <a href="/app/signup.php?type=agent" class="btn btn-outline join-btn">Sign Up as an Agent</a>
         </article>
 
+        <article class="join-card">
+          <div class="join-card-icon" aria-hidden="true">📣</div>
+          <h3>Promoter</h3>
+          <p>Partner with SF venues to produce and promote shows. Get delegated access to create ticketed events, market them, and build your reputation as a trusted promoter.</p>
+          <ul class="join-perks">
+            <li>Venue delegation access</li>
+            <li>Event creation &amp; ticketing</li>
+            <li>Show promotion tools</li>
+            <li>Build long-term venue relationships</li>
+          </ul>
+          <a href="/app/signup.php?type=promoter" class="btn btn-outline join-btn">Sign Up as a Promoter</a>
+        </article>
+
+        <article class="join-card">
+          <div class="join-card-icon" aria-hidden="true">🎵</div>
+          <h3>Recording Label</h3>
+          <p>Scout live talent across SF. Access the Dark Nights calendar, watch bands perform at local venues, and receive in-app submissions directly from artists.</p>
+          <ul class="join-perks">
+            <li>Live talent scouting tools</li>
+            <li>In-app submission inbox</li>
+            <li>SF show calendar access</li>
+            <li>Band discovery &amp; search</li>
+          </ul>
+          <a href="/app/signup.php?type=recording_label" class="btn btn-outline join-btn">Sign Up as a Label</a>
+        </article>
+
       </div>
       <p class="join-login">Already have an account? <a href="/app/login.php">Sign in here</a></p>
     </div>
@@ -500,6 +525,10 @@
             <label for="message">Tell Us More</label>
             <textarea id="message" name="message" rows="5" placeholder="Tell us about your venue, event, or situation. The more detail, the faster we can help."></textarea>
           </div>
+          <label class="form-consent" for="contact-consent">
+            <input type="checkbox" id="contact-consent" name="consent" required />
+            <span>I agree to Panic Booking using the details above to respond to my inquiry, as described in the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+          </label>
           <button type="submit" class="btn btn-primary btn-full">Send It</button>
         </form>
       </div>
@@ -542,6 +571,8 @@
           <li><a href="/app/signup.php?type=band">Register as a Band</a></li>
           <li><a href="/app/signup.php?type=venue">Register as a Venue</a></li>
           <li><a href="/app/signup.php?type=agent">Register as an Agent</a></li>
+          <li><a href="/app/signup.php?type=promoter">Register as a Promoter</a></li>
+          <li><a href="/app/signup.php?type=recording_label">Register as a Label</a></li>
         </ul>
       </div>
       <div class="footer-contact">
@@ -554,11 +585,13 @@
     <div class="footer-bottom">
       <div class="container">
         <span>&copy; 2026 Panic Booking. All rights reserved.</span>
+        <span class="footer-legal"><a href="/privacy.html">Privacy &amp; Cookie Policy</a></span>
         <span class="footer-motto">The show must go on.</span>
       </div>
     </div>
   </footer>
 
   <script src="script.js"></script>
+  <script src="/assets/consent.js"></script>
 </body>
 </html>

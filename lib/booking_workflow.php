@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/notifications.php';
 
 function bookingWorkflowStatuses(): array {
     return ['inquiry', 'hold', 'offer_sent', 'accepted', 'contracted', 'canceled', 'completed'];
@@ -733,6 +734,23 @@ function bookingWorkflowTransitionBooking(PDO $pdo, array $actor, int $bookingId
         }
 
         $pdo->commit();
+
+        // Fire notifications to the other party
+        $venueUserId = (int)($booking['venue_user_id'] ?? 0);
+        $bandUserId  = (int)($booking['band_user_id']  ?? 0);
+        $actorId     = (int)($actor['id'] ?? 0);
+
+        $statusLabel = ucfirst(str_replace('_', ' ', $toStatus));
+        $notifyTitle = "Booking {$statusLabel}";
+        $notifyMsg   = "A booking has moved to '{$toStatus}'" . ($note !== '' ? ": {$note}" : '.');
+        $notifyData  = ['booking_id' => $bookingId, 'status' => $toStatus];
+
+        // Notify the party that did NOT initiate the change
+        if ($actorId === $venueUserId && $bandUserId > 0) {
+            panicNotify($pdo, $bandUserId, 'booking_status_changed', $notifyTitle, $notifyMsg, $notifyData);
+        } elseif ($actorId === $bandUserId && $venueUserId > 0) {
+            panicNotify($pdo, $venueUserId, 'booking_status_changed', $notifyTitle, $notifyMsg, $notifyData);
+        }
 
         $updated = bookingWorkflowGetBookingDetailForActor($pdo, $actor, $bookingId);
         if (!$updated) {

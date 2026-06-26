@@ -191,3 +191,177 @@ function handleLabelsDelete(PDO $pdo, int $id): void {
 
     jsonResponse(['success' => true]);
 }
+
+// ---------------------------------------------------------------------------
+// POST /api/labels/{id}/submissions — band submits to a label
+// ---------------------------------------------------------------------------
+function handleLabelSubmissionCreate(PDO $pdo, int $labelId): void
+{
+    apiRequireCsrf();
+    $body = apiReadJsonBody();
+
+    // Verify label exists
+    $labelStmt = $pdo->prepare("SELECT id FROM users WHERE id = ? AND type = 'recording_label' LIMIT 1");
+    $labelStmt->execute([$labelId]);
+    if (!$labelStmt->fetchColumn()) {
+        errorResponse('Label not found', 404);
+    }
+
+    $bandName     = trim((string)($body['band_name'] ?? ''));
+    $contactEmail = trim(strtolower((string)($body['contact_email'] ?? '')));
+    $message      = trim((string)($body['message'] ?? ''));
+
+    if ($bandName === '') { errorResponse('band_name is required', 422); }
+    if ($contactEmail === '') { errorResponse('contact_email is required', 422); }
+    if (!filter_var($contactEmail, FILTER_VALIDATE_EMAIL)) { errorResponse('contact_email is invalid', 422); }
+    if ($message === '') { errorResponse('message is required', 422); }
+
+    // Links: website, spotify, soundcloud, instagram, youtube, other
+    $allowedLinks = ['website', 'spotify', 'soundcloud', 'instagram', 'youtube', 'other'];
+    $links = [];
+    $rawLinks = is_array($body['links'] ?? null) ? $body['links'] : [];
+    foreach ($allowedLinks as $lk) {
+        if (!empty($rawLinks[$lk])) {
+            $links[$lk] = trim((string)$rawLinks[$lk]);
+        }
+    }
+
+    // If logged in, record submitter
+    $submitterUserId = null;
+    if (apiIsLoggedIn()) {
+        $submitterUserId = (int)apiCurrentUser()['id'];
+    }
+
+    $pdo->prepare("
+        INSERT INTO label_submissions
+            (label_user_id, submitter_user_id, band_name, contact_email, links, message)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ")->execute([$labelId, $submitterUserId, $bandName, $contactEmail, json_encode($links), $message]);
+
+    $newId = (int)$pdo->lastInsertId();
+
+    // Notify the label
+    if (function_exists('panicNotify')) {
+        panicNotify($pdo, $labelId, 'label_submission',
+            'New Band Submission',
+            "{$bandName} has submitted to your label.",
+            ['submission_id' => $newId]
+        );
+    }
+
+    jsonResponse(['success' => true, 'id' => $newId], 201);
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/labels/submissions — label views their inbox
+// ---------------------------------------------------------------------------
+function handleLabelSubmissionsList(PDO $pdo): void
+{
+    apiRequireAuth();
+    $current = apiCurrentUser();
+
+    if ($current['type'] !== 'recording_label' && !$current['is_admin']) {
+        errorResponse('Forbidden', 403);
+    }
+
+    $labelId = (int)$current['id'];
+    $status  = trim($_GET['status'] ?? '');
+    $offset  = max(0, (int)($_GET['offset'] ?? 0));
+    $limit   = min(50, max(1, (int)($_GET['limit'] ?? 20)));
+
+    $where  = 'WHERE label_user_id = ?';
+    $params = [$labelId];
+    if (in_array($status, ['new', 'reviewed', 'interested', 'passed'], true)) {
+        $where    .= ' AND status = ?';
+        $params[]  = $status;
+    }
+
+    $countStmt = $pdo->prepare("SELECT COUNT(*) FROM label_submissions {$where}");
+    $countStmt->execute($params);
+    $total = (int)$countStmt->fetchColumn();
+
+    $stmt = $pdo->prepare("
+        SELECT id, submitter_user_id, band_name, contact_email, links, message,
+               status, label_notes, created_at, updated_at
+        FROM label_submissions
+        {$where}
+        ORDER BY created_at DESC
+        LIMIT :limit OFFSET :offset
+    ");
+    $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    foreach ($params as $i => $val) {
+        $stmt->bindValue($i + 1, $val);
+    }
+    $stmt->execute();
+    $rows = $stmt->fetchAll();
+
+    $submissions = array_map(static function(array $row): array {
+        return [
+            'id'                => (int)$row['id'],
+            'submitter_user_id' => $row['submitter_user_id'] ? (int)$row['submitter_user_id'] : null,
+            'band_name'         => (string)$row['band_name'],
+            'contact_email'     => (string)$row['contact_email'],
+            'links'             => json_decode($row['links'] ?? '{}', true) ?: [],
+            'message'           => (string)$row['message'],
+            'status'            => (string)$row['status'],
+            'label_notes'       => $row['label_notes'],
+            'created_at'        => (string)$row['created_at'],
+            'updated_at'        => (string)$row['updated_at'],
+        ];
+    }, $rows);
+
+    jsonResponse(['submissions' => $submissions, 'total' => $total, 'offset' => $offset, 'limit' => $limit]);
+}
+
+// ---------------------------------------------------------------------------
+// PUT /api/labels/submissions/{id} — label updates status/notes
+// ---------------------------------------------------------------------------
+function handleLabelSubmissionUpdate(PDO $pdo, int $submissionId): void
+{
+    apiRequireAuth();
+    apiRequireCsrf();
+    $current = apiCurrentUser();
+
+    if ($current['type'] !== 'recording_label' && !$current['is_admin']) {
+        errorResponse('Forbidden', 403);
+    }
+
+    $stmt = $pdo->prepare("SELECT * FROM label_submissions WHERE id = ? LIMIT 1");
+    $stmt->execute([$submissionId]);
+    $sub = $stmt->fetch();
+
+    if (!$sub) { errorResponse('Submission not found', 404); }
+    if (!$current['is_admin'] && (int)$sub['label_user_id'] !== (int)$current['id']) {
+        errorResponse('Forbidden', 403);
+    }
+
+    $body   = apiReadJsonBody();
+    $update = [];
+    $params = [];
+
+    if (isset($body['status'])) {
+        $newStatus = (string)$body['status'];
+        if (!in_array($newStatus, ['new', 'reviewed', 'interested', 'passed'], true)) {
+            errorResponse("Invalid status '{$newStatus}'", 422);
+        }
+        $update[]  = 'status = ?';
+        $params[]  = $newStatus;
+    }
+    if (array_key_exists('label_notes', $body)) {
+        $update[]  = 'label_notes = ?';
+        $params[]  = trim((string)$body['label_notes']) ?: null;
+    }
+
+    if (empty($update)) {
+        errorResponse('Nothing to update', 422);
+    }
+
+    $update[]  = 'updated_at = CURRENT_TIMESTAMP';
+    $params[]  = $submissionId;
+
+    $pdo->prepare("UPDATE label_submissions SET " . implode(', ', $update) . " WHERE id = ?")
+        ->execute($params);
+
+    jsonResponse(['success' => true]);
+}

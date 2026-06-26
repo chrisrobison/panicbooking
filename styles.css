@@ -1306,3 +1306,25 @@ button { cursor: pointer; background: none; border: none; font: inherit; }
   .ticker-track { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+/* ===== GDPR: contact-form consent + footer legal link ===== */
+.form-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--clr-cream, #d8d2c6);
+  margin: 4px 0 18px;
+  cursor: pointer;
+}
+.form-consent input[type="checkbox"] {
+  margin-top: 3px;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: var(--clr-red, #e8152a);
+}
+.form-consent a { color: var(--clr-red, #e8152a); }
+.footer-legal a { color: inherit; text-decoration: underline; opacity: .85; }
+.footer-legal a:hover { opacity: 1; }

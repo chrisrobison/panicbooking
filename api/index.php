@@ -39,6 +39,9 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/response.php';
 require_once __DIR__ . '/includes/validation.php';
+require_once __DIR__ . '/../lib/mailer.php';
+require_once __DIR__ . '/../lib/rate_limit.php';
+require_once __DIR__ . '/../lib/notifications.php';
 require_once __DIR__ . '/handlers/auth.php';
 require_once __DIR__ . '/handlers/bands.php';
 require_once __DIR__ . '/handlers/venues.php';
@@ -52,6 +55,10 @@ require_once __DIR__ . '/handlers/claims.php';
 require_once __DIR__ . '/handlers/ticketing.php';
 require_once __DIR__ . '/handlers/payments.php';
 require_once __DIR__ . '/handlers/venue.php';
+require_once __DIR__ . '/handlers/promoters.php';
+require_once __DIR__ . '/handlers/agents.php';
+require_once __DIR__ . '/handlers/notifications.php';
+require_once __DIR__ . '/handlers/contact.php';
 
 set_exception_handler(static function (Throwable $e): void {
     panicLog('api_unhandled_exception', [
@@ -216,21 +223,39 @@ if ($resource === 'venue') {
 
 // --- Recording Labels ---
 } elseif ($resource === 'labels') {
-    if ($id === null) {
+    // /api/labels/submissions — label's own inbox
+    if ($sub === 'submissions' && $id === null) {
+        $subId = isset($segments[2]) && ctype_digit((string)$segments[2]) ? (int)$segments[2] : null;
+        if ($subId === null) {
+            if ($method === 'GET') { handleLabelSubmissionsList($pdo); }
+            else { errorResponse('Method not allowed', 405); }
+        } else {
+            if ($method === 'PUT') { handleLabelSubmissionUpdate($pdo, $subId); }
+            else { errorResponse('Method not allowed', 405); }
+        }
+    } elseif ($id === null) {
         if ($method === 'GET') {
             handleLabelsList($pdo);
         } else {
             errorResponse('Method not allowed', 405);
         }
     } else {
-        if ($method === 'GET') {
-            handleLabelsGet($pdo, $id);
-        } elseif ($method === 'PUT') {
-            handleLabelsUpdate($pdo, $id);
-        } elseif ($method === 'DELETE') {
-            handleLabelsDelete($pdo, $id);
+        $labelSub = $segments[2] ?? '';
+        $labelSubId = isset($segments[3]) && ctype_digit((string)$segments[3]) ? (int)$segments[3] : null;
+        if ($labelSub === 'submissions' && $method === 'POST') {
+            handleLabelSubmissionCreate($pdo, $id);
+        } elseif ($labelSub === '') {
+            if ($method === 'GET') {
+                handleLabelsGet($pdo, $id);
+            } elseif ($method === 'PUT') {
+                handleLabelsUpdate($pdo, $id);
+            } elseif ($method === 'DELETE') {
+                handleLabelsDelete($pdo, $id);
+            } else {
+                errorResponse('Method not allowed', 405);
+            }
         } else {
-            errorResponse('Method not allowed', 405);
+            errorResponse('Not found', 404);
         }
     }
 
@@ -255,7 +280,12 @@ if ($resource === 'venue') {
 // --- Users ---
 } elseif ($resource === 'users') {
     if ($sub === 'me') {
-        if ($method === 'GET') {
+        $meSub = $segments[2] ?? '';
+        if ($meSub === 'export' && $method === 'GET') {
+            handleUsersExportMe($pdo);
+        } elseif ($meSub !== '') {
+            errorResponse('Not found', 404);
+        } elseif ($method === 'GET') {
             handleUsersGetMe($pdo);
         } elseif ($method === 'PUT') {
             handleUsersUpdateMe($pdo);
@@ -372,6 +402,89 @@ if ($resource === 'venue') {
     } else {
         errorResponse('Not found', 404);
     }
+
+// --- Promoters ---
+} elseif ($resource === 'promoters') {
+    if ($id !== null) {
+        $promoterSub = $segments[2] ?? '';
+        if ($promoterSub === '' && $method === 'PUT') {
+            handlePromotersUpdate($pdo, $id);
+        } else {
+            errorResponse('Not found', 404);
+        }
+    } elseif ($sub === 'delegations') {
+        $delegationId = isset($segments[2]) && ctype_digit((string)$segments[2]) ? (int)$segments[2] : null;
+        $delegationAction = $segments[3] ?? '';
+        if ($delegationId === null) {
+            if ($method === 'GET')  { handlePromotersDelegationList($pdo); }
+            elseif ($method === 'POST') { handlePromotersDelegationCreate($pdo); }
+            else { errorResponse('Method not allowed', 405); }
+        } else {
+            if ($delegationAction === 'approve' && $method === 'POST') {
+                handlePromotersDelegationApprove($pdo, $delegationId);
+            } elseif ($delegationAction === 'revoke' && $method === 'POST') {
+                handlePromotersDelegationRevoke($pdo, $delegationId);
+            } else {
+                errorResponse('Not found', 404);
+            }
+        }
+    } else {
+        errorResponse('Not found', 404);
+    }
+
+// --- Agents ---
+} elseif ($resource === 'agents') {
+    if ($id !== null) {
+        $agentSub = $segments[2] ?? '';
+        if ($agentSub === '' && $method === 'PUT') {
+            handleAgentsUpdate($pdo, $id);
+        } else {
+            errorResponse('Not found', 404);
+        }
+    } elseif ($sub === 'roster') {
+        $rosterId     = isset($segments[2]) && ctype_digit((string)$segments[2]) ? (int)$segments[2] : null;
+        $rosterAction = $segments[3] ?? '';
+        if ($rosterId === null) {
+            if ($method === 'GET')       { handleAgentsRosterList($pdo); }
+            elseif ($method === 'POST')  { handleAgentsRosterRequest($pdo); }
+            else { errorResponse('Method not allowed', 405); }
+        } else {
+            if ($rosterAction === 'accept' && $method === 'POST') {
+                handleAgentsRosterAccept($pdo, $rosterId);
+            } elseif ($rosterAction === 'decline' && $method === 'POST') {
+                handleAgentsRosterDecline($pdo, $rosterId);
+            } elseif ($rosterAction === 'remove' && $method === 'POST') {
+                handleAgentsRosterRemove($pdo, $rosterId);
+            } else {
+                errorResponse('Not found', 404);
+            }
+        }
+    } else {
+        errorResponse('Not found', 404);
+    }
+
+// --- Notifications ---
+} elseif ($resource === 'notifications') {
+    $notifId     = isset($segments[1]) && ctype_digit((string)$segments[1]) ? (int)$segments[1] : null;
+    $notifAction = $segments[2] ?? '';
+
+    if ($notifId === null) {
+        if ($sub === 'read-all' && $method === 'POST') {
+            handleNotificationsMarkAllRead($pdo);
+        } elseif ($method === 'GET') {
+            handleNotificationsList($pdo);
+        } else {
+            errorResponse('Method not allowed', 405);
+        }
+    } elseif ($notifAction === 'read' && $method === 'POST') {
+        handleNotificationsMarkRead($pdo, $notifId);
+    } else {
+        errorResponse('Not found', 404);
+    }
+
+// --- Contact form ---
+} elseif ($resource === 'contact' && $method === 'POST') {
+    handleContactSubmit($pdo);
 
 } else {
     errorResponse('API endpoint not found', 404);

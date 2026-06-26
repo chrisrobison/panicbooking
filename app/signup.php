@@ -32,6 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['password'] ?? '';
     $confirm  = $_POST['confirm_password'] ?? '';
     $type     = $selectedType;
+    $agreePrivacy    = !empty($_POST['agree_privacy']);
+    $marketingOptIn  = !empty($_POST['marketing_consent']);
 
     if ($email === '' || $password === '' || $confirm === '' || $type === '') {
         $error = 'Please fill in all fields.';
@@ -43,6 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Passwords do not match.';
     } elseif (!in_array($type, ['band', 'venue', 'agent', 'recording_label'])) {
         $error = 'Please select an account type.';
+    } elseif (!$agreePrivacy) {
+        $error = 'Please agree to the Privacy Policy to create your account.';
     } else {
         // Check if email already exists
         $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
@@ -51,8 +55,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'An account with that email already exists.';
         } else {
             $hash = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $pdo->prepare("INSERT INTO users (email, password_hash, type) VALUES (?, ?, ?)");
-            $stmt->execute([$email, $hash, $type]);
+            $stmt = $pdo->prepare(
+                "INSERT INTO users (email, password_hash, type, marketing_consent, privacy_accepted_at, privacy_version)
+                 VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            $stmt->execute([
+                $email, $hash, $type,
+                $marketingOptIn ? 1 : 0,
+                gmdate('Y-m-d H:i:s'),
+                '2026-06-25',
+            ]);
             $userId = (int)$pdo->lastInsertId();
 
             // Create empty profile
@@ -109,10 +121,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign Up — Panic Booking</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="stylesheet" href="/app/assets/css/style.css">
+    <style>
+        .consent-group { text-align: left; margin-top: 4px; }
+        .consent-line { display: flex; gap: 9px; align-items: flex-start; font-size: 13px;
+            color: #555; line-height: 1.45; margin-bottom: 10px; cursor: pointer; }
+        .consent-line input { margin-top: 2px; width: 16px; height: 16px; flex-shrink: 0; accent-color: #e63946; }
+        .consent-line a { color: #e63946; }
+    </style>
 </head>
 <body class="auth-body">
     <div class="auth-container">
@@ -180,6 +197,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </label>
                     </div>
                 </div>
+                <div class="form-group consent-group">
+                    <label class="consent-line">
+                        <input type="checkbox" name="agree_privacy" value="1" required
+                               <?= !empty($_POST['agree_privacy']) ? 'checked' : '' ?>>
+                        <span>I agree to the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and to Panic Booking processing my data to provide the service.</span>
+                    </label>
+                    <label class="consent-line">
+                        <input type="checkbox" name="marketing_consent" value="1"
+                               <?= !empty($_POST['marketing_consent']) ? 'checked' : '' ?>>
+                        <span>Send me occasional product updates and booking tips by email. (Optional — you can opt out anytime.)</span>
+                    </label>
+                </div>
                 <button type="submit" class="btn btn-primary btn-full">Create Account</button>
             </form>
 
@@ -197,5 +226,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
         });
     </script>
+    <script src="/assets/consent.js"></script>
 </body>
 </html>
