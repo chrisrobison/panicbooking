@@ -91,9 +91,10 @@
       (<code>panicbooking_sid</code>) that keeps you signed in, plus a security token (CSRF) that protects
       form submissions. A small record of your cookie choice (<code>pb_cookie_consent</code>) is also kept
       so we don’t ask repeatedly.</li>
-      <li><strong>Preferences — consent required:</strong> in-app interface settings remembered on your
-      device (for example, whether the navigation sidebar is collapsed). These are stored only if you
-      choose “Accept all” in the cookie banner, and never if you choose “Essential only”.</li>
+      <li><strong>Preferences — consent required:</strong> we do not currently store non-essential
+      preference cookies. If we introduce any (for example, remembering an interface setting on your
+      device), they will be stored only if you choose “Accept all” in the cookie banner, and never if
+      you choose “Essential only”.</li>
     </ul>
     <p>You can withdraw consent at any time by choosing “Essential only”, or by clearing this site’s data
     in your browser — which makes the banner reappear on your next visit.</p>
