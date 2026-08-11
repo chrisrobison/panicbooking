@@ -184,11 +184,14 @@ function panicLoadProtectedProfileNameSet(PDO $pdo, string $type): array {
                COALESCE(p.is_generic, 0) AS is_generic
         FROM profiles p
         JOIN users u ON u.id = p.user_id
-        WHERE u.type = :type
-          AND p.type = :type
+        WHERE u.type = :user_type
+          AND p.type = :profile_type
           AND COALESCE(p.is_archived, 0) = 0
     ");
-    $stmt->execute([':type' => $safeType]);
+    // Distinct placeholders: the connection sets ATTR_EMULATE_PREPARES=false, so
+    // MySQL native prepares require one bound value per marker. Reusing a single
+    // :type for both comparisons raises SQLSTATE[HY093] Invalid parameter number.
+    $stmt->execute([':user_type' => $safeType, ':profile_type' => $safeType]);
 
     $set = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {

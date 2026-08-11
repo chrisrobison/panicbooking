@@ -34,6 +34,26 @@ class Normalizer {
         return trim((string)(preg_replace('/\s+/', ' ', html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? $value));
     }
 
+    /**
+     * Clamp a string to a column's character limit.
+     *
+     * MySQL VARCHAR(n) counts characters, not bytes, and rejects overlong
+     * values outright under strict mode (SQLSTATE 22001 / error 1406) rather
+     * than truncating them. mb_substr keeps us from slicing through the middle
+     * of a multibyte character, which would trade the length error for an
+     * invalid-encoding one.
+     */
+    public static function truncate(string $value, int $maxChars): string {
+        if ($maxChars <= 0 || $value === '') {
+            return '';
+        }
+        if (mb_strlen($value, 'UTF-8') <= $maxChars) {
+            return $value;
+        }
+
+        return rtrim(mb_substr($value, 0, $maxChars, 'UTF-8'));
+    }
+
     public static function normalizeTitle(string $title): string {
         $normalized = strtolower(self::cleanText($title));
         $normalized = preg_replace('/\b(with|w\/|feat\.?|featuring|special guests?)\b.*$/i', '', $normalized) ?? $normalized;

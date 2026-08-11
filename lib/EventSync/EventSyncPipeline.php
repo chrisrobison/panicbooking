@@ -207,8 +207,12 @@ class EventSyncPipeline {
             'source' => $source,
             'source_url' => $sourceUrl,
             'source_event_id' => $sourceEventId,
-            'title' => $title,
-            'subtitle' => $subtitle,
+            // Clamped to the VARCHAR(255) columns they land in. Applied here,
+            // after band inference has consumed the full subtitle, so a long
+            // lineup still yields every band -- the complete list survives in
+            // bands_json and raw_payload; subtitle is display copy only.
+            'title' => Normalizer::truncate($title, 255),
+            'subtitle' => Normalizer::truncate($subtitle, 255),
             'event_date' => $eventDate,
             'start_datetime' => $startDateTime,
             'doors_datetime' => $doorsDateTime !== '' ? $doorsDateTime : null,
@@ -221,7 +225,9 @@ class EventSyncPipeline {
             'last_seen_at' => $now,
             'source_priority' => $sourcePriority,
             'raw_payload' => $rawPayload,
-            'normalized_title' => $normalizedTitle,
+            // merge_key/canonical_event_key intentionally keep the unclamped
+            // $normalizedTitle so existing rows keep matching on re-sync.
+            'normalized_title' => Normalizer::truncate($normalizedTitle, 255),
             'raw_meta' => Normalizer::cleanText((string)($rawEvent['raw_meta'] ?? '')),
             'notes' => Normalizer::cleanText((string)($rawEvent['notes'] ?? '')),
             'price' => Normalizer::cleanText((string)($rawEvent['price'] ?? '')),
