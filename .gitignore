@@ -4,3 +4,10 @@ data/scrape.log
 .env
 .env.local
 db/migrations/*
+
+# Runtime logs and spreadsheets (operational / personal data)
+log/*.log
+*.log
+*.xlsx
+*.xls
+*.csv
